@@ -1,0 +1,39 @@
+SECRET_KEY não definida; usando chave efêmera (apenas para desenvolvimento).
+ * Serving Flask app 'app'
+ * Debug mode: off
+2026-12-13 21:07:35,498 INFO [werkzeug] [31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5000
+2026-12-13 21:07:35,498 INFO [werkzeug] [33mPress CTRL+C to quit[0m
+2026-12-13 21:07:35,814 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET / HTTP/1.1" 200 -
+2026-12-13 21:07:35,841 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET / HTTP/1.1" 200 -
+2026-12-13 21:07:35,842 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /health HTTP/1.1" 200 -
+2026-12-13 21:07:35,850 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /tasks HTTP/1.1" 200 -
+2026-12-13 21:07:35,853 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /tasks/1 HTTP/1.1" 200 -
+2026-12-13 21:07:35,854 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "[33mGET /tasks/999 HTTP/1.1[0m" 404 -
+2026-12-13 21:07:35,879 INFO [services.task_service] Task criada: 11
+2026-12-13 21:07:35,879 INFO [services.notification_service] Notificação (desabilitada) para joao@email.com: Nova task atribuída: Nova task
+2026-12-13 21:07:35,879 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "[35m[1mPOST /tasks HTTP/1.1[0m" 201 -
+2026-12-13 21:07:35,880 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "[31m[1mPOST /tasks HTTP/1.1[0m" 400 -
+2026-12-13 21:07:35,893 INFO [services.task_service] Task atualizada: 2
+2026-12-13 21:07:35,893 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "PUT /tasks/2 HTTP/1.1" 200 -
+2026-12-13 21:07:35,894 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "[31m[1mPUT /tasks/2 HTTP/1.1[0m" 400 -
+2026-12-13 21:07:35,896 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /tasks/search?q=login&status=in_progress HTTP/1.1" 200 -
+2026-12-13 21:07:35,899 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /tasks/stats HTTP/1.1" 200 -
+2026-12-13 21:07:35,901 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /users HTTP/1.1" 200 -
+2026-12-13 21:07:35,904 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /users/1 HTTP/1.1" 200 -
+2026-12-13 21:07:35,980 INFO [services.user_service] Usuário criado: 4
+2026-12-13 21:07:35,981 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "[35m[1mPOST /users HTTP/1.1[0m" 201 -
+2026-12-13 21:07:35,994 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "PUT /users/2 HTTP/1.1" 200 -
+2026-12-13 21:07:35,995 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:35] "GET /users/1/tasks HTTP/1.1" 200 -
+2026-12-13 21:07:36,089 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "POST /login HTTP/1.1" 200 -
+2026-12-13 21:07:36,215 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "[31m[1mPOST /login HTTP/1.1[0m" 401 -
+2026-12-13 21:07:36,222 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "GET /reports/summary HTTP/1.1" 200 -
+2026-12-13 21:07:36,224 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "GET /reports/user/1 HTTP/1.1" 200 -
+2026-12-13 21:07:36,225 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "GET /categories HTTP/1.1" 200 -
+2026-12-13 21:07:36,248 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "[35m[1mPOST /categories HTTP/1.1[0m" 201 -
+2026-12-13 21:07:36,259 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "PUT /categories/1 HTTP/1.1" 200 -
+2026-12-13 21:07:36,271 INFO [services.task_service] Task deletada: 3
+2026-12-13 21:07:36,271 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "DELETE /tasks/3 HTTP/1.1" 200 -
+2026-12-13 21:07:36,284 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "DELETE /categories/5 HTTP/1.1" 200 -
+2026-12-13 21:07:36,295 INFO [services.user_service] Usuário deletado: 3
+2026-12-13 21:07:36,295 INFO [werkzeug] 127.0.0.1 - - [13/Dec/2026 21:07:36] "DELETE /users/3 HTTP/1.1" 200 -

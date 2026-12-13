@@ -1,0 +1,11 @@
+
+> desafio-arquitetura-ia-boilerplate@1.0.0 start
+> node src/server.js
+
+2026-12-13T21:03:45.466Z INFO LMS API rodando na porta 3000
+2026-12-13T21:03:45.839Z INFO Processando pagamento de 497 com cartão final 4444
+2026-12-13T21:03:45.874Z INFO Checkout concluído: matrícula 2
+2026-12-13T21:03:45.877Z INFO Processando pagamento de 997 com cartão final 4444
+2026-12-13T21:03:45.881Z INFO Processando pagamento de 497 com cartão final 4444
+2026-12-13T21:03:45.882Z INFO Checkout concluído: matrícula 3
+2026-12-13T21:03:45.886Z INFO Usuário 1 removido com matrículas e pagamentos

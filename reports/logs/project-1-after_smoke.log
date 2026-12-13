@@ -1,0 +1,31 @@
+✓ GET    /                                        -> 200  {"endpoints":{"health":"/health","login":"/login","pedidos":"/pedidos","produtos":"/produt
+✓ GET    /health                                  -> 200  {"ambiente":"development","counts":{"pedidos":0,"produtos":10,"usuarios":3},"database":"co
+✓ GET    /produtos                                -> 200  {"dados":[{"ativo":1,"categoria":"informatica","criado_em":"2026-12-13 21:01:07","descrica
+✓ GET    /produtos/busca?q=Mouse&categoria=informatica&preco_min=10&preco_max=500 -> 200  {"dados":[{"ativo":1,"categoria":"informatica","criado_em":"2026-12-13 21:01:07","descrica
+✓ GET    /produtos/1                              -> 200  {"dados":{"ativo":1,"categoria":"informatica","criado_em":"2026-12-13 21:01:07","descricao
+✓ GET    /produtos/9999                           -> 404  {"erro":"Produto n\u00e3o encontrado","sucesso":false} 
+✓ POST   /produtos                                -> 201  {"dados":{"id":11},"mensagem":"Produto criado","sucesso":true} 
+✓ POST   /produtos                                -> 400  {"erro":"Pre\u00e7o \u00e9 obrigat\u00f3rio","sucesso":false} 
+✓ PUT    /produtos/2                              -> 200  {"mensagem":"Produto atualizado","sucesso":true} 
+✓ GET    /usuarios                                -> 200  {"dados":[{"criado_em":"2026-12-13 21:01:07","email":"admin@loja.com","id":1,"nome":"Admin
+✓ GET    /usuarios/1                              -> 200  {"dados":{"criado_em":"2026-12-13 21:01:07","email":"admin@loja.com","id":1,"nome":"Admin"
+✓ POST   /usuarios                                -> 201  {"dados":{"id":4},"sucesso":true} 
+✓ POST   /login                                   -> 200  {"dados":{"email":"joao@email.com","id":2,"nome":"Jo\u00e3o Silva","tipo":"cliente"},"mens
+✓ POST   /login                                   -> 401  {"erro":"Email ou senha inv\u00e1lidos","sucesso":false} 
+✓ POST   /pedidos                                 -> 201  {"dados":{"pedido_id":1,"total":6599.79},"mensagem":"Pedido criado com sucesso","sucesso":
+✓ POST   /pedidos                                 -> 400  {"erro":"Estoque insuficiente para Notebook Gamer","sucesso":false} 
+✓ GET    /pedidos                                 -> 200  {"dados":[{"criado_em":"2026-12-13 21:01:07","id":1,"itens":[{"preco_unitario":5999.99,"pr
+✓ GET    /pedidos/usuario/2                       -> 200  {"dados":[{"criado_em":"2026-12-13 21:01:07","id":1,"itens":[{"preco_unitario":5999.99,"pr
+✓ PUT    /pedidos/1/status                        -> 200  {"mensagem":"Status atualizado","sucesso":true} 
+✓ PUT    /pedidos/1/status                        -> 400  {"erro":"Status inv\u00e1lido","sucesso":false} 
+✓ GET    /relatorios/vendas                       -> 200  {"dados":{"desconto_aplicavel":329.99,"faturamento_bruto":6599.79,"faturamento_liquido":62
+✓ DELETE /produtos/10                             -> 200  {"mensagem":"Produto deletado","sucesso":true} 
+✓ POST   /admin/query                             -> 403  {"erro":"Acesso administrativo negado","sucesso":false} 
+✓ POST   /admin/query                             -> 200  {"dados":[{"n":10}],"sucesso":true} 
+✓ POST   /admin/query                             -> 400  {"erro":"Apenas uma \u00fanica instru\u00e7\u00e3o SELECT \u00e9 permitida","sucesso":fals
+✓ POST   /login                                   -> 401  {"erro":"Email ou senha inv\u00e1lidos","sucesso":false} 
+✓ GET    /usuarios/1                              -> 200  {"dados":{"criado_em":"2026-12-13 21:01:07","email":"admin@loja.com","id":1,"nome":"Admin"
+✓ POST   /admin/reset-db                          -> 403  {"erro":"Acesso administrativo negado","sucesso":false} 
+✓ POST   /admin/reset-db                          -> 200  {"mensagem":"Banco de dados resetado","sucesso":true} 
+
+29 passed, 0 failed (5xx/erro de conexão = falha)

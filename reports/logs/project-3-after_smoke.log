@@ -1,0 +1,28 @@
+✓ GET    /                                        -> 200  {"message":"Task Manager API","version":"1.0"} 
+✓ GET    /health                                  -> 200  {"status":"ok","timestamp":"2026-12-13 21:07:35.842030"} 
+✓ GET    /tasks                                   -> 200  [{"category_id":1,"category_name":"Backend","created_at":"2026-12-13 21:07:35.248336","des
+✓ GET    /tasks/1                                 -> 200  {"category_id":1,"created_at":"2026-12-13 21:07:35.248336","description":"Adicionar autent
+✓ GET    /tasks/999                               -> 404  {"error":"Task n\u00e3o encontrada"} 
+✓ POST   /tasks                                   -> 201  {"category_id":1,"created_at":"2026-12-13 21:07:35.857877","description":"","due_date":"20
+✓ POST   /tasks                                   -> 400  {"error":"T\u00edtulo muito curto"} 
+✓ PUT    /tasks/2                                 -> 200  {"category_id":2,"created_at":"2026-12-13 21:07:35.248341","description":"Tela de login re
+✓ PUT    /tasks/2                                 -> 400  {"error":"Status inv\u00e1lido"} 
+✓ GET    /tasks/search?q=login&status=in_progress -> 200  [] 
+✓ GET    /tasks/stats                             -> 200  {"cancelled":1,"completion_rate":18.18,"done":2,"in_progress":1,"overdue":2,"pending":7,"t
+✓ GET    /users                                   -> 200  [{"active":true,"created_at":"2026-12-13 21:07:35.232831","email":"joao@email.com","id":1,
+✓ GET    /users/1                                 -> 200  {"active":true,"created_at":"2026-12-13 21:07:35.232831","email":"joao@email.com","id":1,"
+✓ POST   /users                                   -> 201  {"active":true,"created_at":"2026-12-13 21:07:35.966901","email":"ana@x.com","id":4,"name"
+✓ PUT    /users/2                                 -> 200  {"active":true,"created_at":"2026-12-13 21:07:35.232836","email":"maria@email.com","id":2,
+✓ GET    /users/1/tasks                           -> 200  [{"created_at":"2026-12-13 21:07:35.248336","description":"Adicionar autentica\u00e7\u00e3
+✓ POST   /login                                   -> 200  {"message":"Login realizado com sucesso","token":"eyJ1c2VyX2lkIjoxfQ.ax8JGA.7qYxkHNu84_CX_
+✓ POST   /login                                   -> 401  {"error":"Credenciais inv\u00e1lidas"} 
+✓ GET    /reports/summary                         -> 200  {"generated_at":"2026-12-13 21:07:36.216863","overdue":{"count":2,"tasks":[{"days_overdue"
+✓ GET    /reports/user/1                          -> 200  {"statistics":{"cancelled":0,"completion_rate":0.0,"done":0,"high_priority":3,"in_progress
+✓ GET    /categories                              -> 200  [{"color":"#3498db","created_at":"2026-12-13 21:07:35.231913","description":"Tarefas de ba
+✓ POST   /categories                              -> 201  {"color":"#123456","created_at":"2026-12-13 21:07:36.227217","description":"","id":5,"name
+✓ PUT    /categories/1                            -> 200  {"color":"#3498db","created_at":"2026-12-13 21:07:35.231913","description":"Backend tasks"
+✓ DELETE /tasks/3                                 -> 200  {"message":"Task deletada com sucesso"} 
+✓ DELETE /categories/5                            -> 200  {"message":"Categoria deletada"} 
+✓ DELETE /users/3                                 -> 200  {"message":"Usu\u00e1rio deletado com sucesso"} 
+
+26 passed, 0 failed (5xx/erro de conexão = falha)
