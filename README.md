@@ -223,6 +223,19 @@ Seed concluído com sucesso!  3 usuários / 4 categorias / 10 tasks
 Banco legado (MD5): login 200 → hash migrado para scrypt:32768:8:1$...
 ```
 
+### Execução real no Claude Code (`claude "/refactor-arch"`)
+
+Skill invocada pelo Claude Code v2.1.346 nos projetos **originais** (cópia via `git worktree` do commit `a34c773`):
+
+| Projeto | Fase 1 | Fase 2 (CRIT/HIGH/MED/LOW) | Pausou antes da Fase 3 | Prints |
+|---|---|---|---|---|
+| 1 — code-smells-project | ✅ Python / Flask 3.1.1 / e-commerce / 4 arquivos / 19 rotas | ✅ 22 achados (6/6/5/5) | ✅ nenhum arquivo alterado | [01](reports/screenshots/project-1-cli-01.png) · [02](reports/screenshots/project-1-cli-02.png) · [03](reports/screenshots/project-1-cli-03.png) · [04](reports/screenshots/project-1-cli-04.png) · [05](reports/screenshots/project-1-cli-05.png) · [06](reports/screenshots/project-1-cli-06.png) · [07](reports/screenshots/project-1-cli-07.png) · [08](reports/screenshots/project-1-cli-08.png) |
+
+![Fase 1 no Claude Code](reports/screenshots/project-1-cli-01.png)
+![Pausa da Fase 2](reports/screenshots/project-1-cli-07.png)
+
+> Observação: a execução pelo CLI encontrou 22 achados contra 20 do relatório versionado (`reports/audit-project-1.md`). A diferença é esperada, porque o modelo não é determinístico; os 20 achados do relatório versionado estão todos entre os 22. Os extras foram AP-10 (autenticação ausente) e AP-24 (condicionais verbosas).
+
 ### Mudanças intencionais de contrato
 
 | Projeto | Mudança | Motivo |
