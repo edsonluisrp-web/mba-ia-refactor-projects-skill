@@ -230,11 +230,12 @@ Skill invocada pelo Claude Code v2.1.346 nos projetos **originais** (cópia via 
 | Projeto | Fase 1 | Fase 2 (CRIT/HIGH/MED/LOW) | Pausou antes da Fase 3 | Prints |
 |---|---|---|---|---|
 | 1 — code-smells-project | ✅ Python / Flask 3.1.1 / e-commerce / 4 arquivos / 19 rotas | ✅ 22 achados (6/6/5/5) | ✅ nenhum arquivo alterado | [01](reports/screenshots/project-1-cli-01.png) · [02](reports/screenshots/project-1-cli-02.png) · [03](reports/screenshots/project-1-cli-03.png) · [04](reports/screenshots/project-1-cli-04.png) · [05](reports/screenshots/project-1-cli-05.png) · [06](reports/screenshots/project-1-cli-06.png) · [07](reports/screenshots/project-1-cli-07.png) · [08](reports/screenshots/project-1-cli-08.png) |
+| 2 — ecommerce-api-legacy | ✅ Node.js / Express ^4.18.2 / LMS + checkout / 3 arquivos / 3 rotas | ✅ 20 achados (4/6/6/4), com a seção de APIs deprecated | ✅ nenhum arquivo alterado | [01](reports/screenshots/project-2-cli-01.png) · [02](reports/screenshots/project-2-cli-02.png) · [03](reports/screenshots/project-2-cli-03.png) · [04](reports/screenshots/project-2-cli-04.png) · [05](reports/screenshots/project-2-cli-05.png) · [06](reports/screenshots/project-2-cli-06.png) |
 
 ![Fase 1 no Claude Code](reports/screenshots/project-1-cli-01.png)
 ![Pausa da Fase 2](reports/screenshots/project-1-cli-07.png)
 
-> Observação: a execução pelo CLI encontrou 22 achados contra 20 do relatório versionado (`reports/audit-project-1.md`). A diferença é esperada, porque o modelo não é determinístico; os 20 achados do relatório versionado estão todos entre os 22. Os extras foram AP-10 (autenticação ausente) e AP-24 (condicionais verbosas).
+> Observação: a execução pelo CLI encontrou 22 achados contra 20 do relatório versionado (`reports/audit-project-1.md`). A diferença é esperada, porque o modelo não é determinístico; os 20 achados do relatório versionado estão todos entre os 22. Os extras foram AP-10 (autenticação ausente) e AP-24 (condicionais verbosas). No projeto 2 o CLI trouxe 20 achados contra 17 do relatório versionado; os 17 estão todos entre os 20, e os extras foram AP-15 (receita somada em memória), AP-18 (bloco de sincronização duplicado) e AP-19 (callbacks legados do `sqlite3` registrados como finding).
 
 ### Mudanças intencionais de contrato
 
