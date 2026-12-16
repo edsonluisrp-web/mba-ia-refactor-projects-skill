@@ -27,7 +27,12 @@ Leia cada arquivo **no momento indicado** (progressive disclosure) — não carr
 1. **As fases são sequenciais.** Não pule, não funda, não reordene.
 2. **Fases 1 e 2 são somente leitura.** Nenhum arquivo do projeto pode ser criado, alterado, movido ou apagado antes da confirmação explícita do usuário ao final da Fase 2. (Exceção: você pode salvar o relatório em `reports/` se o usuário pedir.)
 3. **Evidência sempre.** Todo finding cita `arquivo:linha` ou `arquivo:linhaInicial-linhaFinal` reais, conferidos lendo o arquivo (use `grep -n` / leitura numerada). Nunca estime números de linha.
-4. **Preserve o contrato da API.** Mesmas rotas, mesmos métodos HTTP, mesmos nomes de campos e mesmos status codes de sucesso. As únicas quebras de contrato permitidas são as que **removem exposição de segredos** (ex.: tirar `senha`/`password` de respostas, tirar `secret_key` do health check) ou **fecham uma brecha de segurança CRITICAL** (ex.: endpoint que executa SQL arbitrário passa a exigir token de admin). Toda quebra deve ser listada no resumo final.
+4. **Preserve o contrato da API, exceto para fechar brechas de segurança.** Mantenha as mesmas rotas, os mesmos métodos HTTP, os mesmos nomes de campos e os mesmos status codes de sucesso. Só são permitidas quebras de contrato que:
+   - **removem exposição de segredos** (ex.: tirar `senha`/`password` das respostas, tirar `secret_key` do health check); ou
+   - **fecham uma brecha de severidade CRITICAL ou HIGH**, como endpoint que executa SQL arbitrário, escalonamento de papel (cliente se autopromove a admin), token forjável ou operação destrutiva anônima. Nesses casos é permitido passar a exigir autenticação (`Authorization: Bearer <token>`) e/ou papel de admin, e o status de acesso negado passa a ser 401 ou 403.
+
+   Toda quebra de contrato deve ser listada no resumo final, com o status antigo e o novo.
+8. **Nunca adie um CRITICAL ou HIGH cujo impacto continua explorável.** `DEFERRED` só é aceito para MEDIUM/LOW, ou para CRITICAL/HIGH cujo impacto já foi neutralizado por outra correção (explique qual). "Corrigir quebraria o contrato" **não** é motivo válido para adiar CRITICAL/HIGH — a Regra 4 autoriza essa quebra. Corrigir parcialmente (ex.: assinar o token sem nunca verificá-lo) não resolve o finding.
 5. **Sem dependências novas desnecessárias.** Prefira a biblioteca padrão e o que o framework já traz (ex.: `werkzeug.security` no Flask, `crypto` no Node). Se uma dependência nova for inevitável, justifique.
 6. **Segredos saem do código.** Use variáveis de ambiente lidas em um único módulo de configuração; forneça um `.env.example` sem valores reais. Valores padrão só são aceitos para dados não sensíveis (porta, caminho do banco em dev, flag de debug = false).
 7. **Adapte-se ao nível de organização.** Em monolitos, crie a estrutura do zero. Em projetos parcialmente organizados, preserve o que já está bom e corrija o que viola as guidelines (ver "Projetos parcialmente organizados" em `mvc-guidelines.md`).
@@ -85,7 +90,7 @@ e aguarde. Não modifique nenhum arquivo até receber uma resposta afirmativa (`
 ## FASE 3 — Refatoração para MVC (só após confirmação)
 
 1. Leia `references/mvc-guidelines.md` e `references/refactoring-playbook.md`.
-2. **Planeje antes de editar:** escreva a árvore de diretórios alvo e, para cada finding, qual padrão do playbook o resolve. Findings que exigiriam quebra de contrato não permitida pela Regra 4 (ex.: exigir autenticação em todos os endpoints) devem ser marcados como `DEFERRED` com justificativa — não os ignore silenciosamente.
+2. **Planeje antes de editar:** escreva a árvore de diretórios alvo e, para cada finding, qual padrão do playbook o resolve. Todo CRITICAL/HIGH precisa de um plano de correção completo (Regra 8). Se a correção mudar o contrato (ex.: exigir token ou papel de admin), registre já no plano a matriz de acesso por rota (anônimo / autenticado / admin). Só MEDIUM/LOW podem ser marcados `DEFERRED`, e sempre com justificativa — não ignore nenhum finding silenciosamente.
 3. **Capture a linha de base** antes de mexer: suba a aplicação original e registre o status HTTP de cada rota do inventário da Fase 1 (veja `validation.md`). Se ela nem sobe, registre isso.
 4. Execute a refatoração em passos pequenos, nesta ordem (cada passo deve deixar a aplicação bootável):
    1. Configuração → módulo `config` + `.env.example` (remove segredos hardcoded).
@@ -96,7 +101,13 @@ e aguarde. Não modifique nenhum arquivo até receber uma resposta afirmativa (`
    6. Middlewares → error handler centralizado (substitui `try/except` genéricos e respostas com `str(e)`), logging.
    7. Entry point / composition root → cria a app, injeta dependências, registra rotas e middlewares.
    8. Remover código morto, imports não usados, arquivos antigos substituídos.
-5. Valide seguindo `references/validation.md`: boot sem erros + smoke test de **todas** as rotas do inventário, comparando com a linha de base (nenhuma rota que respondia pode passar a dar 5xx ou 404). Corrija e repita até passar. Rode também uma busca final pelos sinais de detecção dos findings resolvidos (ex.: `grep` por concatenação de SQL, segredos, `print(`) para confirmar que não restaram.
+5. Valide seguindo `references/validation.md`:
+   - boot sem erros;
+   - smoke test de **todas** as rotas do inventário, comparado com a linha de base. Nenhuma rota que respondia pode passar a dar 5xx ou 404. Rotas que passaram a exigir autenticação são testadas com token válido e também sem token (esperado 401) e com usuário sem papel (esperado 403);
+   - busca final pelos sinais de detecção dos findings resolvidos (ex.: `grep` por concatenação de SQL, segredos, `print(`), para confirmar que não restaram;
+   - **checagem de ligação:** toda função de segurança criada ou existente (verificação de token, guard de papel, hash de senha) precisa ter pelo menos um chamador no fluxo de requisição. Se `grep` encontrar só a definição, o finding não está resolvido.
+
+   Corrija e repita até tudo passar.
 6. Atualize o README do projeto com a nova estrutura e como rodar (variáveis de ambiente).
 7. Imprima o resumo final:
 
@@ -108,15 +119,18 @@ PHASE 3: REFACTORING COMPLETE
 <árvore>
 
 ## Findings Resolution
-<ID / título → RESOLVED (padrão do playbook) | DEFERRED (motivo)>
+<ID / título → RESOLVED (padrão do playbook) | DEFERRED (motivo — só MEDIUM/LOW ou CRITICAL/HIGH já neutralizado)>
 
 ## Contract Changes
-<lista de quebras intencionais de contrato, ou "None">
+<rota: status antes → status depois, e o motivo; ou "None">
 
 ## Validation
   ✓ Application boots without errors
-  ✓ <N>/<N> endpoints respond (no 5xx, same status as baseline)
+  ✓ <N>/<N> endpoints respond (no 5xx, same status as baseline or listed in Contract Changes)
+  ✓ Protected routes: 401 without token, 403 without required role, success with valid token
   ✓ No remaining occurrences of resolved anti-patterns
+  ✓ Every security function is wired into the request flow
+  ✓ No CRITICAL/HIGH finding left DEFERRED with live impact
 ================================
 ```
 

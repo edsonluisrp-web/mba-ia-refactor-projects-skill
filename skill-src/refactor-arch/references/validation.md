@@ -58,6 +58,20 @@ Formato de `cases.json`:
 4. Se algo falhar: corrija, e repita boot + smoke test. Não declare sucesso sem uma execução verde.
 5. Derrube os servidores iniciados e apague artefatos temporários (bancos de teste, `.venv` se criado só para validar).
 
+## 3.1 Rotas autenticadas
+
+Se a refatoração passou a exigir autenticação (PB-04), o smoke test precisa:
+
+1. Fazer login com um usuário comum e com um admin (do seed) e guardar os tokens.
+2. Testar cada rota protegida **três vezes**:
+   - sem token → 401;
+   - com token de usuário comum → 403 nas rotas de admin, ou na ação proibida (ex.: `{"role": "admin"}`);
+   - com o token adequado → o mesmo status de sucesso da linha de base.
+3. Testar o escalonamento de papel, que precisa falhar: cadastro anônimo com `role: "admin"` → 403; usuário comum fazendo `PUT` em si mesmo com `role: "admin"` → 403; usuário comum fazendo `PUT` em outro usuário → 403.
+4. Testar token adulterado ou forjado (ex.: o antigo `fake-jwt-token-1`) → 401.
+
+O formato de `cases.json` aceita headers como quarto elemento: `["DELETE", "/users/3", null, {"Authorization": "Bearer <token>"}]`. Gere os tokens antes, chamando o login, e substitua no arquivo de casos.
+
 ## 4. Relato
 
 Inclua no resumo final a contagem `N/N endpoints` e, se o usuário pedir, salve a saída do smoke test (ex.: `reports/logs/`).

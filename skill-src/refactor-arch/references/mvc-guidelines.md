@@ -117,4 +117,16 @@ Quando o projeto já tem pastas `models/`, `routes/`, `services/`, `utils/`:
 
 - Rotas, métodos, nomes de campos do request e da resposta, e status de sucesso são preservados.
 - Mensagens de erro podem ser padronizadas, mas mantenha a **chave** usada pelo projeto (`erro` vs `error`) e o status code.
-- Quebras permitidas (sempre listadas no resumo da Fase 3): remover campos sensíveis das respostas; exigir credencial de admin em endpoints destrutivos/execução arbitrária; trocar um token falso por um token assinado no mesmo campo.
+- Quebras permitidas (sempre listadas no resumo da Fase 3, com status antes → depois):
+  - remover campos sensíveis das respostas;
+  - trocar um token falso por um token assinado no mesmo campo;
+  - exigir `Authorization: Bearer <token>` (401 sem token) em rotas de escrita e em rotas que expõem dados de outros usuários;
+  - exigir papel de admin (403) para definir `role`/`active`, excluir usuários e executar operações destrutivas ou de execução arbitrária.
+- Fechar um finding CRITICAL/HIGH **não** é opcional por causa do contrato (Regra 8 do SKILL.md). Quebrar o contrato para isso é permitido, desde que documentado.
+
+## Autenticação e autorização
+
+- **Middleware** (`require_auth`, `require_admin`, `optional_auth`): lê `Authorization`, chama o serviço de autenticação para verificar o token e coloca o usuário em `g.current_user` (Flask) ou `req.user` (Express). Também responde 401/403.
+- **Service:** aplica as regras de *quem pode o quê sobre qual recurso*, como dono x admin ou campos privilegiados. Recebe o usuário autenticado como parâmetro (`actor`) e nunca lê o request.
+- **Controller:** repassa `g.current_user` ao service. Não decide permissão sozinho.
+- **Routes:** declaram o guard de cada rota, de modo que a matriz de acesso fique visível num só lugar.
