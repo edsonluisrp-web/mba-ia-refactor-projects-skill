@@ -33,6 +33,11 @@ class Settings:
     SMTP_USER = os.environ.get("SMTP_USER", "")
     SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
 
+    # Senhas dos usuários de exemplo criados por seed.py (vazias = geradas aleatoriamente)
+    SEED_ADMIN_PASSWORD = os.environ.get("SEED_ADMIN_PASSWORD", "")
+    SEED_USER_PASSWORD = os.environ.get("SEED_USER_PASSWORD", "")
+    SEED_MANAGER_PASSWORD = os.environ.get("SEED_MANAGER_PASSWORD", "")
+
     def __init__(self):
         if not self.SECRET_KEY:
             self.SECRET_KEY = secrets.token_hex(32)

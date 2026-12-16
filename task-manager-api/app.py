@@ -41,6 +41,7 @@ def create_app(settings=default_settings):
     report_service = ReportService()
     task_service = TaskService(notifier=NotificationService(settings))
     auth_service = AuthService(settings.SECRET_KEY, settings.AUTH_TOKEN_MAX_AGE)
+    app.extensions['auth_service'] = auth_service  # usado pelos guards de middlewares/auth.py
 
     app.register_blueprint(create_task_blueprint(TaskController(task_service, report_service)))
     app.register_blueprint(create_user_blueprint(UserController(UserService(), auth_service)))

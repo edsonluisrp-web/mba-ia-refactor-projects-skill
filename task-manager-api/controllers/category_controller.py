@@ -19,11 +19,11 @@ class CategoryController:
         category = self.categories.create(validate_category_create(request.get_json(silent=True)))
         return jsonify(category.to_dict()), 201
 
-    def update(self, cat_id):
-        self.categories.get(cat_id)
-        category = self.categories.update(cat_id, validate_category_update(request.get_json(silent=True)))
+    def update(self, category_id):
+        self.categories.get(category_id)
+        category = self.categories.update(category_id, validate_category_update(request.get_json(silent=True)))
         return jsonify(category.to_dict()), 200
 
-    def delete(self, cat_id):
-        self.categories.delete(cat_id)
+    def delete(self, category_id):
+        self.categories.delete(category_id)
         return jsonify({'message': 'Categoria deletada'}), 200

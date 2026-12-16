@@ -1,6 +1,6 @@
 import logging
 
-from itsdangerous import BadSignature, SignatureExpired, URLSafeTimedSerializer
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 
 from database import db
 from models.user import User
@@ -23,10 +23,22 @@ class AuthService:
         return user, self._serializer.dumps({'user_id': user.id})
 
     def verify_token(self, token):
+        """Valida assinatura e expiração; devolve o user_id contido no token."""
         try:
-            return self._serializer.loads(token, max_age=self._max_age)['user_id']
-        except (BadSignature, SignatureExpired):
-            raise UnauthorizedError('Token inválido')
+            payload = self._serializer.loads(token, max_age=self._max_age)  # SignatureExpired é subclasse
+        except BadSignature:
+            raise UnauthorizedError('Token inválido ou expirado')
+        user_id = payload.get('user_id') if isinstance(payload, dict) else None
+        if not isinstance(user_id, int):
+            raise UnauthorizedError('Token inválido ou expirado')
+        return user_id
+
+    def user_from_token(self, token):
+        """Usuário autenticado da requisição: token válido + usuário existente e ativo."""
+        user = db.session.get(User, self.verify_token(token))
+        if user is None or not user.active:
+            raise UnauthorizedError('Token inválido ou expirado')
+        return user
 
     def _password_matches(self, user, password):
         if user.has_legacy_hash():

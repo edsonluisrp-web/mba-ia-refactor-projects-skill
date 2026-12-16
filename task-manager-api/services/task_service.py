@@ -68,10 +68,10 @@ class TaskService:
 
     def _ensure_references(self, fields):
         assignee = None
-        if fields.get('user_id'):
+        if fields.get('user_id') is not None:
             assignee = db.session.get(User, fields['user_id'])
             if assignee is None:
                 raise NotFoundError('Usuário não encontrado')
-        if fields.get('category_id') and db.session.get(Category, fields['category_id']) is None:
+        if fields.get('category_id') is not None and db.session.get(Category, fields['category_id']) is None:
             raise NotFoundError('Categoria não encontrada')
         return assignee

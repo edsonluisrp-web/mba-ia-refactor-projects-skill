@@ -26,7 +26,7 @@ Cada entrada tem: **ID**, **severidade padrão**, **o que é**, **sinais de dete
 | AP-07 | Regra de negócio em controller/rota (Fat Controller) | HIGH | PB-07 |
 | AP-08 | Estado global mutável | HIGH | PB-08 |
 | AP-09 | Acoplamento forte sem injeção de dependência | HIGH | PB-08 |
-| AP-10 | Autenticação ausente / falsa em operações sensíveis | HIGH | PB-04 |
+| AP-10 | Autenticação ausente / falsa / não verificada e escalonamento de papel | HIGH | PB-04 |
 | AP-11 | Callback Hell / Pyramid of Doom | HIGH | PB-09 |
 | AP-12 | Escrita multi-etapa sem transação / integridade referencial quebrada | HIGH | PB-10 |
 | AP-13 | Debug mode / configuração de produção insegura no código | HIGH | PB-01 |
@@ -120,10 +120,21 @@ Cada entrada tem: **ID**, **severidade padrão**, **o que é**, **sinais de dete
 **Sinais de detecção:** controllers chamando `get_db()`/`sqlite3.connect`; classes criando `new sqlite3.Database(...)` no construtor; `import models` + `from database import get_db` em todas as camadas; serviço externo instanciado dentro da função de negócio.
 **Correção:** PB-08.
 
-### AP-10 — Autenticação ausente / falsa
-**O que é:** endpoints administrativos ou que expõem dados de todos os usuários sem autenticação; "tokens" previsíveis (`'fake-jwt-token-' + id`).
-**Sinais de detecção:** rotas `/admin/*`, `/users`, `/reports` sem decorator/middleware de auth; `token = '...' + str(user.id)`.
-**Correção:** PB-04 (proteção) — se exigir auth em toda a API quebrar o contrato, marque como `DEFERRED` na Fase 3 e corrija ao menos o token (assinatura).
+### AP-10 — Autenticação ausente / falsa / não verificada e escalonamento de papel
+**O que é:** o sistema não consegue dizer **quem** está chamando nem **o que** essa pessoa pode fazer. Aparece de quatro formas, e qualquer uma basta para registrar o finding:
+1. **Autenticação ausente:** operações que alteram ou apagam dados, ou que expõem dados de todos os usuários, sem nenhuma checagem de credencial.
+2. **Token falso:** "tokens" previsíveis ou forjáveis (`'fake-jwt-token-' + id`).
+3. **Token emitido, mas nunca verificado:** existe uma função de verificação (`verify_token`, `jwt.decode`, `serializer.loads`, `jwt.verify`) que não tem nenhum chamador no fluxo de requisição. Assinar sem verificar não protege nada.
+4. **Escalonamento de papel (mass assignment de privilégio):** o cliente envia `role`, `is_admin`, `active`, `tipo` etc. no payload de cadastro ou atualização, e o servidor grava o valor sem checar o papel de quem está chamando. Qualquer um se cadastra como `admin` ou se promove via `PUT`.
+
+**Sinais de detecção:**
+- Rotas de escrita (`POST`/`PUT`/`PATCH`/`DELETE`) e rotas `/admin/*`, `/users`, `/reports` sem decorator/middleware de auth (`@require_auth`, `login_required`, `requireAuth`, `passport.authenticate`).
+- `token = '...' + str(user.id)` ou similar.
+- **Função de verificação sem chamador:** `grep -rn "verify_token\|loads(\|jwt.decode\|jwt.verify" .` devolve só a definição.
+- **Papel vindo do request:** `role = data.get('role'`, `user.role = data['role']`, `req.body.role`, `setattr(user, key, value)` em laço sobre o payload, validador que aceita `role` sem olhar o usuário autenticado.
+- Leitura de `Authorization` inexistente: `grep -rn "Authorization\|Bearer" .` não acha nada num projeto que emite token.
+
+**Correção:** PB-04 — completa, nas quatro frentes. A Regra 8 do SKILL.md proíbe marcar este finding como `DEFERRED` enquanto o impacto continuar explorável. Exigir token/papel é uma quebra de contrato **permitida** pela Regra 4.
 
 ### AP-11 — Callback Hell / Pyramid of Doom
 **O que é:** callbacks aninhados 3+ níveis, com tratamento de erro repetido/omitido e contadores manuais para sincronizar (`pending--; if (pending === 0)`).

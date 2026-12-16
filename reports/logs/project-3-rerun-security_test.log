@@ -1,0 +1,52 @@
+== Escalonamento de papel (AP-10 #2)
+✓ [403 esperado / 403 obtido] POST   /users                       cadastro anônimo com role=admin
+✓ [403 esperado / 403 obtido] POST   /users                       cadastro anônimo com role=manager
+✓ [403 esperado / 403 obtido] POST   /users                       usuário comum com role=admin
+✓ [403 esperado / 403 obtido] PUT    /users/2                     usuário comum se promove (PUT role=admin)
+✓ [403 esperado / 403 obtido] PUT    /users/2                     usuário comum altera active
+✓ [403 esperado / 403 obtido] PUT    /users/1                     usuário comum altera OUTRO usuário
+✓ [403 esperado / 403 obtido] PUT    /users/1                     usuário comum troca e-mail do admin
+✓ [201 esperado / 201 obtido] POST   /users                       cadastro anônimo sem role (continua 201)
+✓ [201 esperado / 201 obtido] POST   /users                       admin cria manager
+✓ [200 esperado / 200 obtido] PUT    /users/4                     admin promove usuário
+✓ [200 esperado / 200 obtido] PUT    /users/2                     usuário edita o próprio nome
+== Verificação de token (AP-10 #1)
+✓ [401 esperado / 401 obtido] DELETE /users/3                     sem token
+✓ [401 esperado / 401 obtido] DELETE /users/3                     token falso antigo
+✓ [401 esperado / 401 obtido] GET    /tasks                       token adulterado
+✓ [401 esperado / 401 obtido] GET    /tasks                       esquema errado (sem Bearer)
+✓ [403 esperado / 403 obtido] DELETE /users/3                     usuário comum exclui usuário
+✓ [403 esperado / 403 obtido] GET    /users                       usuário comum lista usuários
+✓ [403 esperado / 403 obtido] GET    /users/1                     usuário comum vê outro usuário
+✓ [403 esperado / 403 obtido] GET    /reports/user/1              usuário comum vê relatório de outro
+✓ [401 esperado / 401 obtido] POST   /tasks                       tarefa sem token
+✓ [401 esperado / 401 obtido] DELETE /categories/1                categoria delete sem token
+== Fluxo normal com token (mesmos status da linha de base)
+✓ [200 esperado / 200 obtido] GET    /                            
+✓ [200 esperado / 200 obtido] GET    /health                      
+✓ [200 esperado / 200 obtido] GET    /tasks                       
+✓ [200 esperado / 200 obtido] GET    /tasks/1                     
+✓ [404 esperado / 404 obtido] GET    /tasks/999                   
+✓ [201 esperado / 201 obtido] POST   /tasks                       
+✓ [400 esperado / 400 obtido] POST   /tasks                       
+✓ [200 esperado / 200 obtido] PUT    /tasks/2                     
+✓ [400 esperado / 400 obtido] PUT    /tasks/2                     
+✓ [200 esperado / 200 obtido] GET    /tasks/search?q=login        
+✓ [200 esperado / 200 obtido] GET    /tasks/stats                 
+✓ [200 esperado / 200 obtido] GET    /users                       
+✓ [200 esperado / 200 obtido] GET    /users/1                     
+✓ [200 esperado / 200 obtido] GET    /users/2                     
+✓ [200 esperado / 200 obtido] GET    /users/1/tasks               
+✓ [200 esperado / 200 obtido] GET    /reports/summary             
+✓ [200 esperado / 200 obtido] GET    /reports/user/2              
+✓ [200 esperado / 200 obtido] GET    /categories                  
+✓ [201 esperado / 201 obtido] POST   /categories                  
+✓ [200 esperado / 200 obtido] PUT    /categories/1                
+✓ [200 esperado / 200 obtido] DELETE /tasks/3                     
+✓ [200 esperado / 200 obtido] DELETE /categories/5                
+✓ [200 esperado / 200 obtido] DELETE /users/3                     
+✓ nenhuma resposta expõe password
+✓ [200 esperado / 200 obtido] PUT    /users/2                     admin desativa usuária
+✓ [401 esperado / 401 obtido] GET    /tasks                       token de conta desativada deixa de valer
+
+46 passed, 0 failed

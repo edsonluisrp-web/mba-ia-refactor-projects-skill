@@ -1,4 +1,4 @@
-from flask import jsonify, request
+from flask import g, jsonify, request
 
 from utils.validators import validate_login, validate_user_create, validate_user_update
 
@@ -17,18 +17,18 @@ class UserController:
         return jsonify(result), 200
 
     def get(self, user_id):
-        user = self.users.get(user_id)
+        user = self.users.get_for(g.current_user, user_id)
         data = user.to_dict()
         data['tasks'] = [t.to_dict() for t in self.users.tasks_of(user_id)]
         return jsonify(data), 200
 
     def create(self):
-        user = self.users.create(validate_user_create(request.get_json(silent=True)))
+        user = self.users.create(validate_user_create(request.get_json(silent=True)), actor=g.current_user)
         return jsonify(user.to_dict()), 201
 
     def update(self, user_id):
-        self.users.get(user_id)
-        user = self.users.update(user_id, validate_user_update(request.get_json(silent=True)))
+        fields = validate_user_update(request.get_json(silent=True))
+        user = self.users.update(user_id, fields, actor=g.current_user)
         return jsonify(user.to_dict()), 200
 
     def delete(self, user_id):

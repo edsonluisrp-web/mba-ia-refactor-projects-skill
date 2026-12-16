@@ -1,5 +1,5 @@
 from database import db
-from utils.constants import CLOSED_STATUSES, MAX_PRIORITY, MIN_PRIORITY, VALID_STATUSES
+from utils.constants import CLOSED_STATUSES, DEFAULT_PRIORITY, STATUS_PENDING
 from utils.time import utcnow
 
 
@@ -9,8 +9,8 @@ class Task(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     title = db.Column(db.String(200), nullable=False)
     description = db.Column(db.Text, nullable=True)
-    status = db.Column(db.String(50), default='pending')
-    priority = db.Column(db.Integer, default=3)
+    status = db.Column(db.String(50), default=STATUS_PENDING)
+    priority = db.Column(db.Integer, default=DEFAULT_PRIORITY)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     category_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow)
@@ -38,14 +38,6 @@ class Task(db.Model):
         if include_overdue:
             data['overdue'] = self.is_overdue()
         return data
-
-    @staticmethod
-    def validate_status(new_status):
-        return new_status in VALID_STATUSES
-
-    @staticmethod
-    def validate_priority(priority):
-        return MIN_PRIORITY <= priority <= MAX_PRIORITY
 
     def is_overdue(self, now=None):
         now = now or utcnow()

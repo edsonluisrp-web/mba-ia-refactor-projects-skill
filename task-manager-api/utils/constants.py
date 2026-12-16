@@ -18,7 +18,9 @@ MAX_TITLE_LENGTH = 200
 
 ROLE_USER = "user"
 ROLE_ADMIN = "admin"
-VALID_ROLES = (ROLE_USER, ROLE_ADMIN, "manager")
+ROLE_MANAGER = "manager"
+VALID_ROLES = (ROLE_USER, ROLE_ADMIN, ROLE_MANAGER)
+PRIVILEGED_USER_FIELDS = ("role", "active")  # só administradores podem definir
 MIN_PASSWORD_LENGTH = 4
 
 DEFAULT_COLOR = "#000000"

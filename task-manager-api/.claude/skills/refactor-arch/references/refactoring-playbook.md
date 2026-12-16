@@ -7,7 +7,7 @@ Cada padrão (`PB-xx`) resolve um ou mais anti-patterns do catálogo (`AP-xx`). 
 | PB-01 | Extrair configuração para módulo + variáveis de ambiente | AP-01, AP-13 |
 | PB-02 | Parametrizar queries | AP-02 |
 | PB-03 | Decompor God Class em camadas MVC por domínio | AP-03 |
-| PB-04 | Proteger endpoints administrativos / token assinado | AP-04, AP-10 |
+| PB-04 | Autenticação real: token assinado **e verificado**, bloqueio de escalonamento de papel, guard de admin | AP-04, AP-10 |
 | PB-05 | Hash de senha com algoritmo adequado | AP-05 |
 | PB-06 | Serialização segura e logs sem dados sensíveis | AP-06 |
 | PB-07 | Mover regra de negócio do controller para service | AP-07 |
@@ -122,24 +122,126 @@ router.post('/checkout', asyncHandler(controller.checkout));
 ```
 Para Python, o mesmo: `models.py` gigante → `src/models/produto_model.py`, `usuario_model.py`, `pedido_model.py`; regras → `src/services/*`; `controllers.py` → `src/controllers/*`; `app.add_url_rule` → `src/views/*_routes.py` (Blueprints).
 
-## PB-04 — Proteger endpoints administrativos / token assinado
+## PB-04 — Autenticação real, verificação de token e bloqueio de escalonamento de papel
 
-**Antes**
+Resolve o AP-04 (endpoint destrutivo/execução arbitrária) e o AP-10 **por completo**. O AP-10 só está resolvido quando as quatro partes abaixo valem ao mesmo tempo:
+
+| Parte | O que precisa ser verdade |
+|---|---|
+| 4a | Token **assinado**, impossível de forjar |
+| 4b | Token **verificado** em toda rota protegida (a função de verificação tem chamadores) |
+| 4c | Campos de privilégio (`role`, `is_admin`, `active`, `tipo`…) **só podem ser definidos por admin** |
+| 4d | Matriz de acesso explícita: o que é anônimo, o que exige login, o que exige admin, quem pode alterar o quê |
+
+Assinar o token sem verificá-lo, ou verificar sem bloquear o campo `role`, deixa o impacto vivo. Pela Regra 8 do SKILL.md, isso **não** pode virar `DEFERRED`.
+
+### 4a — Token falso → token assinado
+
 ```python
-@app.route("/admin/query", methods=["POST"])
-def executar_query():
-    cursor.execute(request.get_json()["sql"])
+# antes: 'token': 'fake-jwt-token-' + str(user.id)
+from itsdangerous import URLSafeTimedSerializer          # já vem com o Flask
+serializer = URLSafeTimedSerializer(settings.SECRET_KEY, salt="auth-token")
+token = serializer.dumps({"user_id": user.id})
+```
+
+### 4b — Verificar o token em cada requisição protegida
+
+**Antes** (token emitido no login, `verify_token` definido e nunca chamado)
+```python
+class AuthService:
+    def verify_token(self, token): ...      # grep: só a definição, zero chamadores
+
+@bp.route('/users/<int:user_id>', methods=['DELETE'])
+def delete_user(user_id): ...               # qualquer cliente anônimo apaga usuários
 ```
 **Depois**
 ```python
-# src/middlewares/auth.py
-import hmac
+# middlewares/auth.py
 from functools import wraps
-from flask import request
-from src.config.settings import settings
-from src.utils.errors import ForbiddenError
+from flask import current_app, g, request
+from utils.errors import ForbiddenError, UnauthorizedError
 
-def require_admin(fn):
+def _authenticate():
+    header = request.headers.get("Authorization", "")
+    scheme, _, token = header.partition(" ")
+    if scheme.lower() != "bearer" or not token:
+        raise UnauthorizedError("Token de autenticação ausente")
+    auth = current_app.extensions["auth_service"]
+    g.current_user = auth.user_from_token(token)   # chama verify_token; 401 se inválido, expirado ou usuário inativo
+
+def require_auth(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        _authenticate()
+        return view(*args, **kwargs)
+    return wrapper
+
+def require_admin(view):
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        _authenticate()
+        if not g.current_user.is_admin():
+            raise ForbiddenError("Apenas administradores podem executar esta operação")
+        return view(*args, **kwargs)
+    return wrapper
+
+def optional_auth(view):
+    """Para rotas públicas cujo comportamento muda se houver login (ex.: cadastro feito por um admin)."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        g.current_user = None
+        if request.headers.get("Authorization"):
+            _authenticate()
+        return view(*args, **kwargs)
+    return wrapper
+
+# routes/user_routes.py — o guard fica na view, a regra fica no service
+bp.add_url_rule('/users/<int:user_id>', 'delete_user', require_admin(controller.delete), methods=['DELETE'])
+```
+
+### 4c — Bloquear escalonamento de papel (mass assignment de privilégio)
+
+**Antes**
+```python
+role = data.get('role', 'user')          # cadastro anônimo com role="admin" vira admin
+...
+if 'role' in data:
+    user.role = data['role']             # PUT /users/<id> promove qualquer um
+```
+**Depois** — a regra de autorização fica no **service**, que recebe o usuário autenticado:
+```python
+# services/user_service.py
+PRIVILEGED_FIELDS = ('role', 'active')
+
+def create(self, fields, actor=None):
+    if fields.get('role', ROLE_USER) != ROLE_USER and not (actor and actor.is_admin()):
+        raise ForbiddenError('Apenas administradores podem definir o papel do usuário')
+    ...
+
+def update(self, user_id, fields, actor):
+    if actor.id != user_id and not actor.is_admin():
+        raise ForbiddenError('Você só pode alterar o próprio usuário')
+    if any(f in fields for f in PRIVILEGED_FIELDS) and not actor.is_admin():
+        raise ForbiddenError('Apenas administradores podem alterar papel ou status')
+    ...
+```
+O controller só repassa `g.current_user` como `actor`. Nunca aplique o payload inteiro com `setattr` sem uma allowlist de campos.
+
+### 4d — Matriz de acesso (registre no plano da Fase 3 e no README)
+
+| Tipo de rota | Acesso |
+|---|---|
+| Leitura pública (`GET` de catálogo, health, index) | anônimo |
+| `POST /login`, cadastro com papel padrão | anônimo |
+| Criar/alterar/excluir recursos de negócio | `require_auth` |
+| Alterar um usuário | `require_auth` + dono ou admin (no service) |
+| Definir `role` / `active`, excluir usuários, operações destrutivas globais | `require_admin` |
+
+### Sem sistema de usuários (APIs só com rotas administrativas)
+
+Quando o projeto não tem login nem usuários, proteja as rotas admin com um segredo de ambiente comparado em tempo constante:
+```python
+def require_admin_token(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
         token = request.headers.get("X-Admin-Token", "")
@@ -148,15 +250,26 @@ def require_admin(fn):
         return fn(*args, **kwargs)
     return wrapper
 ```
-Endpoint de SQL arbitrário: além do guard, restrinja a **somente leitura** (aceitar apenas `SELECT`, uma única instrução) ou remova-o.
-
-Token falso → token assinado (sem dependência nova no Flask):
-```python
-# antes: 'token': 'fake-jwt-token-' + str(user.id)
-from itsdangerous import URLSafeTimedSerializer
-serializer = URLSafeTimedSerializer(settings.SECRET_KEY, salt="auth")
-token = serializer.dumps({"user_id": user.id})
+```js
+// Node/Express
+module.exports = (adminToken) => (req, res, next) => {
+  const provided = Buffer.from(req.get('X-Admin-Token') || '');
+  const expected = Buffer.from(adminToken || '');
+  if (!expected.length || provided.length !== expected.length || !crypto.timingSafeEqual(provided, expected)) {
+    return next(new ForbiddenError());
+  }
+  next();
+};
 ```
+Endpoint de SQL arbitrário: além do guard, restrinja a **somente leitura** (uma única instrução `SELECT`) ou remova-o.
+
+### Checagem obrigatória ao final
+
+```bash
+grep -rn "verify_token\|user_from_token\|jwt.verify\|jwt.decode" .   # precisa ter chamadores além da definição
+grep -rn "require_auth\|require_admin" routes/ src/                    # toda rota de escrita aparece aqui
+```
+E no smoke test: sem token → 401; usuário comum tentando `role: "admin"` → 403; admin → sucesso.
 
 ## PB-05 — Hash de senha com algoritmo adequado
 

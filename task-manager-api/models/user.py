@@ -5,7 +5,7 @@ import re
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import db
-from utils.constants import ROLE_ADMIN
+from utils.constants import ROLE_ADMIN, ROLE_USER
 from utils.time import utcnow
 
 _LEGACY_MD5 = re.compile(r"^[0-9a-f]{32}$")
@@ -18,7 +18,7 @@ class User(db.Model):
     name = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(150), unique=True, nullable=False)
     password = db.Column(db.String(255), nullable=False)
-    role = db.Column(db.String(50), default='user')
+    role = db.Column(db.String(50), default=ROLE_USER)
     active = db.Column(db.Boolean, default=True)
     created_at = db.Column(db.DateTime, default=utcnow)
 

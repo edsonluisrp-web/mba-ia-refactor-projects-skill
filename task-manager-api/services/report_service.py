@@ -14,6 +14,7 @@ from utils.constants import (
     STATUS_DONE,
     VALID_STATUSES,
 )
+from services.access_policy import ensure_self_or_admin
 from utils.errors import NotFoundError
 from utils.time import utcnow
 
@@ -30,8 +31,10 @@ class ReportService:
     def _count(self, stmt):
         return db.session.execute(stmt).scalar_one()
 
-    def status_counts(self):
-        rows = db.session.execute(db.select(Task.status, func.count(Task.id)).group_by(Task.status)).all()
+    def status_counts(self, *filters):
+        rows = db.session.execute(
+            db.select(Task.status, func.count(Task.id)).where(*filters).group_by(Task.status)
+        ).all()
         counts = dict(rows)
         return {status: counts.get(status, 0) for status in VALID_STATUSES}
 
@@ -47,7 +50,7 @@ class ReportService:
             'total': total,
             **by_status,
             'overdue': overdue,
-            'completion_rate': completion_rate(by_status['done'], total),
+            'completion_rate': completion_rate(by_status[STATUS_DONE], total),
         }
 
     def summary(self):
@@ -109,20 +112,22 @@ class ReportService:
             ],
         }
 
-    def user_report(self, user_id):
+    def user_report(self, user_id, actor):
+        ensure_self_or_admin(actor, user_id)
         user = db.session.get(User, user_id)
         if user is None:
             raise NotFoundError('Usuário não encontrado')
-        tasks = db.session.execute(db.select(Task).where(Task.user_id == user_id)).scalars().all()
-        now = utcnow()
-        counts = {status: sum(1 for t in tasks if t.status == status) for status in VALID_STATUSES}
+        of_user = Task.user_id == user_id
+        count_tasks = db.select(func.count(Task.id)).where(of_user)
+        counts = self.status_counts(of_user)
+        total = self._count(count_tasks)
         return {
             'user': {'id': user.id, 'name': user.name, 'email': user.email},
             'statistics': {
-                'total_tasks': len(tasks),
+                'total_tasks': total,
                 **counts,
-                'overdue': sum(1 for t in tasks if t.is_overdue(now)),
-                'high_priority': sum(1 for t in tasks if t.priority <= HIGH_PRIORITY_THRESHOLD),
-                'completion_rate': completion_rate(counts['done'], len(tasks)),
+                'overdue': self._count(count_tasks.where(_overdue_filter(utcnow()))),
+                'high_priority': self._count(count_tasks.where(Task.priority <= HIGH_PRIORITY_THRESHOLD)),
+                'completion_rate': completion_rate(counts[STATUS_DONE], total),
             },
         }

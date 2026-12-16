@@ -103,7 +103,7 @@ Os critérios para entrar no catálogo foram: (1) apareceu em pelo menos um proj
 
 | Desafio | Solução |
 |---|---|
-| Preservar o contrato enquanto se corrigem falhas de segurança que *exigem* mudar a resposta (ex.: senha no JSON, `/admin/query`) | Regra 4 do SKILL.md: só são permitidas quebras que removem exposição de segredos ou fecham brecha CRITICAL, e todas aparecem em "Contract Changes". Exigir autenticação em toda a API do projeto 3 ficou como `DEFERRED`. |
+| Preservar o contrato enquanto se corrigem falhas de segurança que *exigem* mudar a resposta (ex.: senha no JSON, `/admin/query`) | Regra 4 do SKILL.md: só são permitidas quebras que removem exposição de segredos ou fecham brecha CRITICAL/HIGH, e todas aparecem em "Contract Changes". Na primeira versão, a autenticação do projeto 3 ficou como `DEFERRED`; a revisão do professor mostrou que isso deixava um HIGH vivo. A skill ganhou a Regra 8 (ver "Correção após a revisão"). |
 | Senhas já gravadas no formato antigo (texto puro / MD5) deixariam de funcionar após trocar o hash | Migração transparente: no primeiro login válido, o hash legado é verificado em tempo constante e regravado com scrypt. Testei contra o banco gerado pela versão original. |
 | `datetime.now(timezone.utc)` (aware) comparado com valores *naive* já gravados no SQLite gera `TypeError` | Helper `utils/time.utcnow()` que devolve UTC *naive*, documentado no PB-15. |
 | Transações em Node com uma única conexão SQLite compartilhada por requisições concorrentes | Wrapper com Promises e fila de transações em `database/connection.js`; testado com 30 checkouts paralelos (receitas batem exatamente). |
@@ -189,7 +189,7 @@ utils/helpers.py (não usado)           utils/{constants,errors,validators,time}
 | Error handling centralizado | ✅ | ✅ | ✅ |
 | Entry point claro | ✅ `app.py` | ✅ `src/server.js` | ✅ `app.py` |
 | Aplicação inicia sem erros | ✅ | ✅ | ✅ |
-| Endpoints originais respondem | ✅ 29/29 | ✅ 12/12 | ✅ 26/26 |
+| Endpoints originais respondem | ✅ 29/29 | ✅ 12/12 | ✅ 26/26 (com token após a correção; 46/46 na validação de segurança) |
 
 ### Logs das aplicações rodando após a refatoração
 
@@ -215,7 +215,7 @@ INFO Processando pagamento de 497 com cartão final 4444
 12 passed, 0 failed
 Concorrência: 30 checkouts paralelos → 20×200, 10×400; receitas 11×997 e 10×497 corretas
 
-# Projeto 3 — python seed.py && python app.py  (PYTHONWARNINGS=error::DeprecationWarning)
+# Projeto 3 — python seed.py && python app.py  (PYTHONWARNINGS=error::DeprecationWarning) — antes da correção do AP-10
 Seed concluído com sucesso!  3 usuários / 4 categorias / 10 tasks
 ✓ GET    /tasks/stats              -> 200  {"completion_rate":18.18,"overdue":2,...}  (idêntico à linha de base)
 ✓ POST   /login                    -> 200  {"token":"eyJ1c2VyX2lkIjoxfQ...."}  (token assinado)
@@ -238,6 +238,40 @@ Skill invocada pelo Claude Code v2.1.346 nos projetos **originais** (cópia via 
 
 > Observação: a execução pelo CLI encontrou 22 achados contra 20 do relatório versionado (`reports/audit-project-1.md`). A diferença é esperada, porque o modelo não é determinístico; os 20 achados do relatório versionado estão todos entre os 22. Os extras foram AP-10 (autenticação ausente) e AP-24 (condicionais verbosas). No projeto 2 o CLI trouxe 20 achados contra 17 do relatório versionado; os 17 estão todos entre os 20, e os extras foram AP-15 (receita somada em memória), AP-18 (bloco de sincronização duplicado) e AP-19 (callbacks legados do `sqlite3` registrados como finding). No projeto 3 foram 20 contra 19; o extra foi AP-08 (lista `notifications` em memória e app criada no import).
 
+### Correção após a revisão do professor (AP-10 no task-manager-api)
+
+> **Retorno recebido:** "O relatório do task-manager-api marca como HIGH o escalonamento de papel (AP-10), mas POST /users e PUT /users/<id> ainda aceitam role: "admin" de qualquer cliente e o verify_token do auth_service.py nunca é chamado, com o README registrando o bloqueio como DEFERRED. Ajuste o PB-04 do playbook para incluir o bloqueio de papel e a verificação do token, faça a Fase 3 não adiar um HIGH cujo impacto continua vivo e rode a skill de novo."
+
+**1. O que mudou na skill** (commit `fix(skill): ...`):
+
+| Arquivo | Mudança |
+|---|---|
+| `SKILL.md` | **Regra 8:** nenhum CRITICAL/HIGH pode ficar `DEFERRED` enquanto o impacto continuar explorável; "quebraria o contrato" deixa de ser motivo. **Regra 4** passa a permitir exigir token/papel para fechar CRITICAL/HIGH. A Fase 3 ganhou matriz de acesso no plano, testes 401/403 e **checagem de ligação** (toda função de segurança precisa ter chamador). |
+| `anti-patterns-catalog.md` | AP-10 cobre quatro formas: autenticação ausente, token falso, **token emitido e nunca verificado** e **escalonamento de papel**. Cada forma tem sinais de detecção (`grep` que só acha a definição de `verify_token`; `role` lido do payload). |
+| `refactoring-playbook.md` | **PB-04 reescrito** em quatro partes obrigatórias: 4a token assinado, **4b verificação em toda rota protegida** (`require_auth`/`require_admin`/`optional_auth`), **4c bloqueio de `role`/`active` para não-admin** no service, 4d matriz de acesso. Inclui a checagem final. |
+| `mvc-guidelines.md` / `validation.md` | Onde vive cada parte da autenticação (middleware x service) e smoke test autenticado: sem token → 401, sem papel → 403, token forjado → 401, tentativas de escalonamento → 403. |
+
+**2. Skill executada de novo** no task-manager-api (`claude "/refactor-arch ..."`, Claude Code), sobre o código já refatorado:
+
+- **Fase 2** ([relatório completo](reports/audit-project-3-rerun.md)): 10 achados (HIGH 2, MEDIUM 5, LOW 3). Os dois HIGH são exatamente os apontados na revisão: #1 AP-10 token nunca verificado, #2 AP-10 escalonamento de papel.
+- **Fase 3**: os 10 achados `RESOLVED`, nenhum `DEFERRED`. Criou `middlewares/auth.py` e `services/access_policy.py`, ligou os guards em 18 rotas e passou `g.current_user` aos services. Também tirou as senhas fixas do `seed.py` (agora vêm de `SEED_*_PASSWORD`). Validação da própria skill: 68/68 casos, nenhum 5xx.
+- Prints: [Fase 2 — 01](reports/screenshots/project-3-rerun-01.png) · [02](reports/screenshots/project-3-rerun-02.png) · [Fase 3 — estrutura](reports/screenshots/project-3-rerun-03.png) · [resolução](reports/screenshots/project-3-rerun-04.png) · [contrato e validação](reports/screenshots/project-3-rerun-05.png)
+
+![Fase 3 — resolução dos achados](reports/screenshots/project-3-rerun-04.png)
+
+**3. Validação independente** (fora da skill, ambiente limpo; [log completo](reports/logs/project-3-rerun-security_test.log)): **46/46 casos, nenhum 500 no log do servidor.**
+
+| Cenário | Resultado |
+|---|---|
+| Cadastro anônimo com `role: "admin"` ou `"manager"` | 403 |
+| Usuário comum: `PUT` em si mesmo com `role: "admin"`, alterando `active`, editando outro usuário ou trocando o e-mail do admin | 403 |
+| Sem token, `fake-jwt-token-1`, token adulterado, header sem `Bearer` | 401 |
+| Usuário comum listando/excluindo usuários ou vendo relatório de outro | 403 |
+| Admin cria manager / promove usuário; usuário edita o próprio nome; cadastro anônimo sem `role` | 201 / 200 / 200 / 201 |
+| Conta desativada pelo admin → token dela deixa de valer | 401 |
+| Fluxo normal com token: as 23 rotas da linha de base | mesmos status de antes |
+| Alguma resposta com `password` | nenhuma |
+
 ### Mudanças intencionais de contrato
 
 | Projeto | Mudança | Motivo |
@@ -249,7 +283,10 @@ Skill invocada pelo Claude Code v2.1.346 nos projetos **originais** (cópia via 
 | 2 | Novo usuário no checkout precisa de `pwd` (antes recebia `123456`); DELETE de usuário inexistente → 404 | AP-05 / AP-12 |
 | 3 | `password` removido de todas as respostas; `token` agora é assinado (mesmo campo) | AP-06 / AP-10 |
 | 3 | Entradas inválidas que antes davam 500 (ex.: `priority="x"`, `PUT /categories` sem corpo) agora dão 400 | AP-17 |
-| 3 | **DEFERRED:** autenticação obrigatória em toda a API e bloqueio de `role=admin` no cadastro | Exigiria quebrar todos os clientes; recomendado como próximo passo |
+| 3 | Rotas de `/tasks`, escrita em `/categories`, `GET /users/<id>/tasks` e `GET /reports/summary` exigem `Authorization: Bearer <token>` (401 sem token) | AP-10 (correção após a revisão) |
+| 3 | `GET/PUT /users/<id>` e `GET /reports/user/<id>`: só o próprio usuário ou admin (403 para outro usuário) | AP-10 |
+| 3 | `GET /users` e `DELETE /users/<id>`: só admin | AP-10 |
+| 3 | `POST /users` com `role` diferente de `user` e `PUT` com `role`/`active` exigem admin (antes 201/200, agora 403) | AP-10 — escalonamento de papel |
 
 ### Comportamento da skill em stacks diferentes
 
@@ -305,7 +342,9 @@ curl -X POST http://localhost:3000/api/checkout -H "Content-Type: application/js
 
 # Projeto 3
 cd task-manager-api && pip install -r requirements.txt && python seed.py && python app.py
-curl http://127.0.0.1:5000/tasks/stats
+# rotas protegidas exigem token (senhas do seed: SEED_*_PASSWORD ou as geradas pelo seed.py)
+curl -X POST http://127.0.0.1:5000/login -H "Content-Type: application/json" -d '{"email":"maria@email.com","password":"<senha>"}'
+curl http://127.0.0.1:5000/tasks/stats -H "Authorization: Bearer <token>"
 ```
 
 As rotas administrativas precisam de `ADMIN_TOKEN` definido no ambiente e do header `X-Admin-Token`. Cada projeto tem um `.env.example` com todas as variáveis.
