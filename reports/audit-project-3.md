@@ -1,5 +1,7 @@
 # Audit Report — Projeto 3: task-manager-api
 
+> **Atualização após a revisão:** este é o relatório da primeira auditoria, feita no código original. A recomendação do achado #6 (AP-10) de marcar a autenticação como `DEFERRED` foi revogada: a skill ganhou a Regra 8 (nenhum CRITICAL/HIGH com impacto vivo pode ser adiado) e o PB-04 completo. A reauditoria e a correção estão em [`audit-project-3-rerun.md`](audit-project-3-rerun.md).
+
 Saída da skill `/refactor-arch` (Fases 1 e 2) executada em `task-manager-api/`.
 
 ```
